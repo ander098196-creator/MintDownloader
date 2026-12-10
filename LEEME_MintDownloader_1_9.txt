@@ -1,0 +1,37 @@
+# MintDownloader 1.9 — edición final para Linux Mint
+
+## Incluye
+- Aplicación MintDownloader 1.9.
+- Instalador para Linux Mint XFCE.
+- Icono oficial de MintDownloader.
+- Accesos en el menú de aplicaciones y en el escritorio.
+
+## Funciones
+- Descarga individual y listas completas.
+- Cola secuencial: añadir, quitar, vaciar e iniciar.
+- Video y audio MP3.
+- Calidades seleccionables; 480p predeterminada.
+- Perfiles Adaptativo, Compatibilidad y Original.
+- Carpeta de destino configurable.
+- Historial de descargas.
+- Cancelación de la descarga y de la cola pendiente.
+
+## Instalación
+1. Extraé el ZIP completo en una carpeta.
+2. Abrí la carpeta extraída.
+3. Clic derecho en `instalar_mintdownloader_1_9.sh` y elegí Ejecutar.
+4. Si se solicita, elegí Ejecutar en terminal.
+5. Abrí MintDownloader desde el menú o el escritorio.
+
+## Requisitos
+- Linux Mint / Linux con Python 3 y Tkinter.
+- yt-dlp instalado y accesible en PATH o `/usr/local/bin`.
+- Para algunas descargas de YouTube: Firefox y Deno, según la configuración de yt-dlp.
+
+## Seguridad y conservación
+- El instalador hace una copia de respaldo del programa y del acceso del menú existentes.
+- No borra la configuración ni el historial.
+- El icono se instala en `~/.local/share/icons/`.
+
+Las descargas dependen del sitio, la conexión y las restricciones del proveedor.
+Usá la aplicación respetando los derechos y las condiciones de cada plataforma.
