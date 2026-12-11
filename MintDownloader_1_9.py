@@ -57,7 +57,7 @@ class MintDownloader:
             saved_quality = saved_settings.get("quality", "480p") if isinstance(saved_settings, dict) else "480p"
             if saved_quality in ("Mejor disponible", "1080p", "720p", "480p", "360p"):
                 self.quality.set(saved_quality)
-        except (OSError, json.JSONDecodeError, AttributeError, TypeError):
+        except (OSError, json.JSONDecodeError, AttributeError, TypeError, UnicodeError):
             # A damaged or outdated settings file must not prevent startup.
             self.compatibility.set("Adaptativo")
             self.quality.set("480p")
@@ -104,7 +104,7 @@ class MintDownloader:
                     # USB drive that is currently disconnected).
                     if candidate.is_dir():
                         return candidate
-        except (OSError, json.JSONDecodeError, TypeError, ValueError):
+        except (OSError, json.JSONDecodeError, TypeError, ValueError, UnicodeError):
             pass
         return default_destination
 
@@ -638,7 +638,7 @@ class MintDownloader:
                 encoding="utf-8",
             )
             temporary_file.replace(self.history_file)
-        except (OSError, json.JSONDecodeError):
+        except (OSError, json.JSONDecodeError, UnicodeError):
             self._append_log("\nNo se pudo guardar el historial.\n")
 
     def show_history(self):
