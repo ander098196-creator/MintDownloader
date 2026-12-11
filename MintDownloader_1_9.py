@@ -388,7 +388,7 @@ class MintDownloader:
         self.queue_active = True
         self.queue_completed = 0
         self.queue_total = len(self.download_queue)
-        self._append_log(f"\\nIniciando cola de {self.queue_total} enlaces.\\n")
+        self._append_log(f"\nIniciando cola de {self.queue_total} enlaces.\n")
         self._start_next_in_queue()
 
     def _start_next_in_queue(self):
@@ -397,7 +397,7 @@ class MintDownloader:
         if not self.download_queue:
             self.queue_active = False
             self.set_status(f"Cola terminada: {self.queue_completed}/{self.queue_total} procesados.")
-            self._append_log(f"\\nCola terminada: {self.queue_completed}/{self.queue_total} procesados.\\n")
+            self._append_log(f"\nCola terminada: {self.queue_completed}/{self.queue_total} procesados.\n")
             return
         url = self.download_queue.pop(0)
         self._refresh_queue_view()
@@ -484,7 +484,7 @@ class MintDownloader:
             self.queue_active = False
             return
         if not self._valid_url(url):
-            self._append_log(f"Enlace no válido, omitido: {url}\\n")
+            self._append_log(f"Enlace no válido, omitido: {url}\n")
             if self.queue_active:
                 self.root.after(100, self._start_next_in_queue)
             return
@@ -514,9 +514,9 @@ class MintDownloader:
                     break
             if cookie_browser:
                 command += ["--cookies-from-browser", cookie_browser]
-                self._append_log(f"YouTube: se intentarán usar las cookies locales de {cookie_browser}.\\n")
+                self._append_log(f"YouTube: se intentarán usar las cookies locales de {cookie_browser}.\n")
             else:
-                self._append_log("YouTube: no se detectó un navegador compatible para cookies; se intentará sin sesión.\\n")
+                self._append_log("YouTube: no se detectó un navegador compatible para cookies; se intentará sin sesión.\n")
             # YouTube may require a JS challenge runtime and EJS challenge scripts.
             command += [
                 "--extractor-args", "youtube:player_client=default,web_embedded",
@@ -673,17 +673,17 @@ class MintDownloader:
         if self.cancel_requested:
             self._save_history("Cancelada")
             self.set_status("Descarga cancelada.")
-            self._append_log("\\nDescarga cancelada por el usuario.\\n")
+            self._append_log("\nDescarga cancelada por el usuario.\n")
             return
         if code == 0:
             self.progress["value"] = 100
             self.set_status("¡Descarga completada!")
-            self._append_log("\\n¡Descarga completada!\\n")
+            self._append_log("\n¡Descarga completada!\n")
             self._save_history("Completada")
         else:
             self._save_history("Error")
             self.set_status("yt-dlp terminó con error. Revisá el registro.")
-            self._append_log(f"\\nyt-dlp terminó con código {code}. La descarga no se completó.\\n")
+            self._append_log(f"\nyt-dlp terminó con código {code}. La descarga no se completó.\n")
 
         if self.queue_active:
             self.root.after(700, self._start_next_in_queue)
@@ -697,15 +697,15 @@ class MintDownloader:
         if self.cancel_requested:
             self._save_history("Cancelada")
             self.set_status("Descarga cancelada.")
-            self._append_log("\\nDescarga cancelada.\\n")
+            self._append_log("\nDescarga cancelada.\n")
             return
         self._save_history("Error")
         self.set_status("No se pudo abrir yt-dlp.")
-        self._append_log(f"\\nError: {error}\\n")
+        self._append_log(f"\nError: {error}\n")
         if self.queue_active:
             self.root.after(700, self._start_next_in_queue)
         else:
-            messagebox.showerror(APP_NAME, f"No se pudo iniciar yt-dlp.\\n\\nDetalle: {error}")
+            messagebox.showerror(APP_NAME, f"No se pudo iniciar yt-dlp.\n\nDetalle: {error}")
 
 
 def main():
