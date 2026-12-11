@@ -659,7 +659,7 @@ class MintDownloader:
             else:
                 for item in items:
                     listing.insert("end", f"{item.get('date', '')} | {item.get('result', '')} | {item.get('url', '')}")
-        except (OSError, json.JSONDecodeError):
+        except (OSError, json.JSONDecodeError, UnicodeError):
             listing.insert("end", "No se pudo leer el historial.")
 
     def _finish(self, code):
