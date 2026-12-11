@@ -1,4 +1,4 @@
-# MintDownloader 1.9 — edición final para Linux Mint
+# MintDownloader 1.9.1 — candidata para Linux Mint
 
 ## Incluye
 - Aplicación MintDownloader 1.9.
@@ -26,7 +26,8 @@
 ## Requisitos
 - Linux Mint / Linux con Python 3 y Tkinter.
 - yt-dlp instalado y accesible en PATH o `/usr/local/bin`.
-- Para algunas descargas de YouTube: Firefox y Deno, según la configuración de yt-dlp.
+- ffmpeg para extraer audio MP3.
+- Para YouTube: navegador compatible para cookies (Chrome, Chromium, Brave o Firefox) y Deno cuando yt-dlp lo requiera.
 
 ## Seguridad y conservación
 - El instalador hace una copia de respaldo del programa y del acceso del menú existentes.
