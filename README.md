@@ -1,4 +1,4 @@
-# MintDownloader 1.9
+# MintDownloader 1.9.1 (candidata)
 
 Aplicación gráfica ligera para Linux que utiliza [yt-dlp](https://github.com/yt-dlp/yt-dlp) para gestionar descargas de vídeo y audio.
 
@@ -17,7 +17,8 @@ Aplicación gráfica ligera para Linux que utiliza [yt-dlp](https://github.com/y
 
 - Linux con Python 3 y Tkinter.
 - `yt-dlp` instalado y disponible en `PATH` o en `/usr/local/bin`.
-- Para ciertos flujos de YouTube, la configuración local de yt-dlp puede requerir Firefox y Deno.
+- `ffmpeg` para extraer y convertir audio a MP3.
+- Para YouTube, MintDownloader intenta detectar Chrome, Chromium, Brave o Firefox para usar cookies locales cuando están disponibles; Deno y los componentes EJS pueden ser necesarios para resolver desafíos de YouTube.
 
 ## Instalación
 
@@ -39,7 +40,7 @@ Las descargas dependen del sitio, la conexión y las restricciones del proveedor
 
 ## Estado
 
-Versión: **1.9**  
+Versión: **1.9.1 (candidata, en pruebas)**  
 Plataforma de esta publicación: **Linux**
 
 ## Licencia
