@@ -46,6 +46,9 @@ class MintDownloader:
         default_destination = Path.home() / "Videos" / APP_NAME
         self.destination = self._load_destination(default_destination)
         self.compatibility = tk.StringVar(value="Adaptativo")
+        # Initialize every Tk variable before restoring saved preferences.
+        # In 1.9, restoring "quality" happened before self.quality existed.
+        self.quality = tk.StringVar(value="480p")
         try:
             saved_settings = json.loads(self.settings_file.read_text(encoding="utf-8")) if self.settings_file.exists() else {}
             saved_profile = saved_settings.get("compatibility", "Adaptativo") if isinstance(saved_settings, dict) else "Adaptativo"
@@ -54,12 +57,13 @@ class MintDownloader:
             saved_quality = saved_settings.get("quality", "480p") if isinstance(saved_settings, dict) else "480p"
             if saved_quality in ("Mejor disponible", "1080p", "720p", "480p", "360p"):
                 self.quality.set(saved_quality)
-        except (OSError, json.JSONDecodeError, AttributeError):
-            pass
+        except (OSError, json.JSONDecodeError, AttributeError, TypeError):
+            # A damaged or outdated settings file must not prevent startup.
+            self.compatibility.set("Adaptativo")
+            self.quality.set("480p")
         self.destination.mkdir(parents=True, exist_ok=True)
         self.kind = tk.StringVar(value="video")
         self.download_scope = tk.StringVar(value="single")
-        self.quality = tk.StringVar(value="480p")
         self.hardware_summary = self._detect_hardware()
         self.status = tk.StringVar(value="Listo para descargar")
         self.busy = False
