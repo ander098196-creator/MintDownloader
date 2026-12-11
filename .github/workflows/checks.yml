@@ -13,5 +13,7 @@ jobs:
         run: python3 -m py_compile MintDownloader_1_9.py
       - name: Check installer syntax
         run: bash -n instalar_mintdownloader_1_9.sh
+      - name: Run logic tests
+        run: python3 -m unittest discover -s tests -v
       - name: Check patch whitespace
         run: git diff --check
