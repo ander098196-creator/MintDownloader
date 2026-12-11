@@ -548,7 +548,7 @@ class MintDownloader:
         self.set_status(prefix + ("Iniciando lista completa" if playlist_mode else "Iniciando video individual") + f" · perfil {profile_names.get(self.compatibility.get(), self.compatibility.get())}…")
         self._append_log("\nPreparando yt-dlp con el perfil " + self.compatibility.get() + "…\n")
         if is_youtube:
-            self._append_log("YouTube: Firefox + motor JavaScript Deno + solucionador EJS; cliente web_embedded como respaldo.\n")
+            self._append_log("YouTube: navegador detectado para cookies y motor JavaScript Deno/EJS cuando está disponible.\n")
         self._append_log("Destino: " + str(self.destination) + "\n")
         self._append_log("Selector: " + (fmt if self.kind.get() == "video" else "audio MP3") + "\n")
         threading.Thread(target=self._run_download, args=(command,), daemon=True).start()
