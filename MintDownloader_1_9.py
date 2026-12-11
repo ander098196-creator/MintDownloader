@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 APP_NAME = "MintDownloader"
-APP_VERSION = "1.9"
+APP_VERSION = "1.9.1"
 
 
 def find_ytdlp():
@@ -46,6 +46,9 @@ class MintDownloader:
         default_destination = Path.home() / "Videos" / APP_NAME
         self.destination = self._load_destination(default_destination)
         self.compatibility = tk.StringVar(value="Adaptativo")
+        # Initialize every Tk variable before restoring saved preferences.
+        # In 1.9, restoring "quality" happened before self.quality existed.
+        self.quality = tk.StringVar(value="480p")
         try:
             saved_settings = json.loads(self.settings_file.read_text(encoding="utf-8")) if self.settings_file.exists() else {}
             saved_profile = saved_settings.get("compatibility", "Adaptativo") if isinstance(saved_settings, dict) else "Adaptativo"
@@ -54,12 +57,13 @@ class MintDownloader:
             saved_quality = saved_settings.get("quality", "480p") if isinstance(saved_settings, dict) else "480p"
             if saved_quality in ("Mejor disponible", "1080p", "720p", "480p", "360p"):
                 self.quality.set(saved_quality)
-        except (OSError, json.JSONDecodeError, AttributeError):
-            pass
+        except (OSError, json.JSONDecodeError, AttributeError, TypeError, UnicodeError):
+            # A damaged or outdated settings file must not prevent startup.
+            self.compatibility.set("Adaptativo")
+            self.quality.set("480p")
         self.destination.mkdir(parents=True, exist_ok=True)
         self.kind = tk.StringVar(value="video")
         self.download_scope = tk.StringVar(value="single")
-        self.quality = tk.StringVar(value="480p")
         self.hardware_summary = self._detect_hardware()
         self.status = tk.StringVar(value="Listo para descargar")
         self.busy = False
@@ -100,7 +104,7 @@ class MintDownloader:
                     # USB drive that is currently disconnected).
                     if candidate.is_dir():
                         return candidate
-        except (OSError, json.JSONDecodeError, TypeError, ValueError):
+        except (OSError, json.JSONDecodeError, TypeError, ValueError, UnicodeError):
             pass
         return default_destination
 
@@ -384,7 +388,7 @@ class MintDownloader:
         self.queue_active = True
         self.queue_completed = 0
         self.queue_total = len(self.download_queue)
-        self._append_log(f"\\nIniciando cola de {self.queue_total} enlaces.\\n")
+        self._append_log(f"\nIniciando cola de {self.queue_total} enlaces.\n")
         self._start_next_in_queue()
 
     def _start_next_in_queue(self):
@@ -393,7 +397,7 @@ class MintDownloader:
         if not self.download_queue:
             self.queue_active = False
             self.set_status(f"Cola terminada: {self.queue_completed}/{self.queue_total} procesados.")
-            self._append_log(f"\\nCola terminada: {self.queue_completed}/{self.queue_total} procesados.\\n")
+            self._append_log(f"\nCola terminada: {self.queue_completed}/{self.queue_total} procesados.\n")
             return
         url = self.download_queue.pop(0)
         self._refresh_queue_view()
@@ -480,7 +484,7 @@ class MintDownloader:
             self.queue_active = False
             return
         if not self._valid_url(url):
-            self._append_log(f"Enlace no válido, omitido: {url}\\n")
+            self._append_log(f"Enlace no válido, omitido: {url}\n")
             if self.queue_active:
                 self.root.after(100, self._start_next_in_queue)
             return
@@ -495,11 +499,26 @@ class MintDownloader:
         host = (urlparse(url).hostname or "").lower()
         is_youtube = host == "youtu.be" or host == "youtube.com" or host.endswith(".youtube.com")
         if is_youtube:
-            # YouTube currently requires a JS challenge runtime and its EJS
-            # challenge scripts. The web_embedded client is a fallback for
-            # recent logged-in client regressions reported by yt-dlp users.
+            # Use cookies from an installed browser when one is available.
+            # Prefer Chrome; do not force Firefox on systems where it is absent.
+            browser_candidates = (
+                ("chrome", ("google-chrome", "google-chrome-stable", "chrome")),
+                ("chromium", ("chromium", "chromium-browser")),
+                ("brave", ("brave-browser", "brave")),
+                ("firefox", ("firefox",)),
+            )
+            cookie_browser = None
+            for browser_name, executables in browser_candidates:
+                if any(shutil.which(executable) for executable in executables):
+                    cookie_browser = browser_name
+                    break
+            if cookie_browser:
+                command += ["--cookies-from-browser", cookie_browser]
+                self._append_log(f"YouTube: se intentarán usar las cookies locales de {cookie_browser}.\n")
+            else:
+                self._append_log("YouTube: no se detectó un navegador compatible para cookies; se intentará sin sesión.\n")
+            # YouTube may require a JS challenge runtime and EJS challenge scripts.
             command += [
-                "--cookies-from-browser", "firefox",
                 "--extractor-args", "youtube:player_client=default,web_embedded",
                 "--remote-components", "ejs:github",
             ]
@@ -529,7 +548,7 @@ class MintDownloader:
         self.set_status(prefix + ("Iniciando lista completa" if playlist_mode else "Iniciando video individual") + f" · perfil {profile_names.get(self.compatibility.get(), self.compatibility.get())}…")
         self._append_log("\nPreparando yt-dlp con el perfil " + self.compatibility.get() + "…\n")
         if is_youtube:
-            self._append_log("YouTube: Firefox + motor JavaScript Deno + solucionador EJS; cliente web_embedded como respaldo.\n")
+            self._append_log("YouTube: navegador detectado para cookies y motor JavaScript Deno/EJS cuando está disponible.\n")
         self._append_log("Destino: " + str(self.destination) + "\n")
         self._append_log("Selector: " + (fmt if self.kind.get() == "video" else "audio MP3") + "\n")
         threading.Thread(target=self._run_download, args=(command,), daemon=True).start()
@@ -619,7 +638,7 @@ class MintDownloader:
                 encoding="utf-8",
             )
             temporary_file.replace(self.history_file)
-        except (OSError, json.JSONDecodeError):
+        except (OSError, json.JSONDecodeError, UnicodeError):
             self._append_log("\nNo se pudo guardar el historial.\n")
 
     def show_history(self):
@@ -640,7 +659,7 @@ class MintDownloader:
             else:
                 for item in items:
                     listing.insert("end", f"{item.get('date', '')} | {item.get('result', '')} | {item.get('url', '')}")
-        except (OSError, json.JSONDecodeError):
+        except (OSError, json.JSONDecodeError, UnicodeError):
             listing.insert("end", "No se pudo leer el historial.")
 
     def _finish(self, code):
@@ -649,22 +668,24 @@ class MintDownloader:
         self.busy = False
         self.download_button.configure(state="normal", text="⬇  DESCARGAR")
         self.cancel_button.configure(state="disabled")
+        # Cancellation takes precedence even if the child exits with code 0
+        # during a termination race.
+        if self.cancel_requested:
+            self._save_history("Cancelada")
+            self.set_status("Descarga cancelada.")
+            self._append_log("\nDescarga cancelada por el usuario.\n")
+            return
         if code == 0:
             self.progress["value"] = 100
             self.set_status("¡Descarga completada!")
             self._append_log("\n¡Descarga completada!\n")
             self._save_history("Completada")
         else:
-            result = "Cancelada" if self.cancel_requested else "Error"
-            self._save_history(result)
-            if self.cancel_requested:
-                self.set_status("Descarga cancelada.")
-                self._append_log("\\nDescarga cancelada por el usuario.\\n")
-                return
+            self._save_history("Error")
             self.set_status("yt-dlp terminó con error. Revisá el registro.")
             self._append_log(f"\nyt-dlp terminó con código {code}. La descarga no se completó.\n")
 
-        if self.queue_active and not self.cancel_requested:
+        if self.queue_active:
             self.root.after(700, self._start_next_in_queue)
 
     def _finish_error(self, error):
@@ -673,10 +694,15 @@ class MintDownloader:
         self.busy = False
         self.download_button.configure(state="normal", text="⬇  DESCARGAR")
         self.cancel_button.configure(state="disabled")
+        if self.cancel_requested:
+            self._save_history("Cancelada")
+            self.set_status("Descarga cancelada.")
+            self._append_log("\nDescarga cancelada.\n")
+            return
         self._save_history("Error")
         self.set_status("No se pudo abrir yt-dlp.")
         self._append_log(f"\nError: {error}\n")
-        if self.queue_active and not self.cancel_requested:
+        if self.queue_active:
             self.root.after(700, self._start_next_in_queue)
         else:
             messagebox.showerror(APP_NAME, f"No se pudo iniciar yt-dlp.\n\nDetalle: {error}")

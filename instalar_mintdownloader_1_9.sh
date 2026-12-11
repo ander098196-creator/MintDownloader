@@ -7,10 +7,10 @@ DESKTOP_DIR="$HOME/.local/share/applications"
 ICON_DIR="$HOME/.local/share/icons"
 SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
 SOURCE_FILE="$SOURCE_DIR/MintDownloader_1_9.py"
-SOURCE_ICON="$SOURCE_DIR/mintdownloader.png"
+SOURCE_ICON="$SOURCE_DIR/mintdownloader.svg"
 
-if [ ! -f "$SOURCE_FILE" ] || [ ! -f "$SOURCE_ICON" ]; then
-    echo "Faltan MintDownloader_1_9.py o mintdownloader.png en la carpeta del instalador."
+if [ ! -f "$SOURCE_FILE" ]; then
+    echo "Falta MintDownloader_1_9.py en la carpeta del instalador."
     read -r -p "Presioná Enter para salir..."
     exit 1
 fi
@@ -38,8 +38,13 @@ fi
 
 cp "$SOURCE_FILE" "$APP_DIR/MintDownloader.py"
 chmod 644 "$APP_DIR/MintDownloader.py"
-cp "$SOURCE_ICON" "$ICON_DIR/mintdownloader.png"
-chmod 644 "$ICON_DIR/mintdownloader.png"
+if [ -f "$SOURCE_ICON" ]; then
+    cp "$SOURCE_ICON" "$ICON_DIR/mintdownloader.svg"
+    chmod 644 "$ICON_DIR/mintdownloader.svg"
+    APP_ICON="$ICON_DIR/mintdownloader.svg"
+else
+    APP_ICON="applications-multimedia"
+fi
 
 cat > "$BIN_DIR/mintdownloader" <<'LAUNCHER'
 #!/usr/bin/env bash
@@ -54,7 +59,7 @@ Type=Application
 Name=MintDownloader
 Comment=Gestor de descargas multimedia
 Exec=$BIN_DIR/mintdownloader
-Icon=$ICON_DIR/mintdownloader.png
+Icon=$APP_ICON
 Terminal=false
 Categories=Network;AudioVideo;
 StartupNotify=true
@@ -78,7 +83,7 @@ cp "$DESKTOP_DIR/mintdownloader.desktop" "$USER_DESKTOP/mintdownloader.desktop"
 chmod +x "$USER_DESKTOP/mintdownloader.desktop"
 
 echo
-echo "MintDownloader 1.9 final quedó instalado."
+echo "MintDownloader 1.9.1 quedó instalado."
 echo "Icono configurado en el menú y en el escritorio."
 echo "La configuración y el historial se conservaron."
 if ! command -v yt-dlp >/dev/null 2>&1 && [ ! -x /usr/local/bin/yt-dlp ]; then
