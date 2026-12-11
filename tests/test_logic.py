@@ -1,8 +1,18 @@
 import importlib.util
 import tempfile
 import unittest
+import sys
+import types
 from pathlib import Path
 from types import SimpleNamespace
+
+# The tests exercise non-GUI logic; provide lightweight Tkinter import stubs
+# so the suite also runs on headless Python installations without python3-tk.
+tk_stub = types.ModuleType("tkinter")
+tk_stub.filedialog = types.ModuleType("tkinter.filedialog")
+tk_stub.messagebox = types.ModuleType("tkinter.messagebox")
+tk_stub.ttk = types.ModuleType("tkinter.ttk")
+sys.modules.setdefault("tkinter", tk_stub)
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "MintDownloader_1_9.py"
 SPEC = importlib.util.spec_from_file_location("mintdownloader", MODULE_PATH)
