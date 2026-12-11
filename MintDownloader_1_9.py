@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 APP_NAME = "MintDownloader"
-APP_VERSION = "1.9"
+APP_VERSION = "1.9.1"
 
 
 def find_ytdlp():
