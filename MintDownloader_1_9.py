@@ -499,11 +499,26 @@ class MintDownloader:
         host = (urlparse(url).hostname or "").lower()
         is_youtube = host == "youtu.be" or host == "youtube.com" or host.endswith(".youtube.com")
         if is_youtube:
-            # YouTube currently requires a JS challenge runtime and its EJS
-            # challenge scripts. The web_embedded client is a fallback for
-            # recent logged-in client regressions reported by yt-dlp users.
+            # Use cookies from an installed browser when one is available.
+            # Prefer Chrome; do not force Firefox on systems where it is absent.
+            browser_candidates = (
+                ("chrome", ("google-chrome", "google-chrome-stable", "chrome")),
+                ("chromium", ("chromium", "chromium-browser")),
+                ("brave", ("brave-browser", "brave")),
+                ("firefox", ("firefox",)),
+            )
+            cookie_browser = None
+            for browser_name, executables in browser_candidates:
+                if any(shutil.which(executable) for executable in executables):
+                    cookie_browser = browser_name
+                    break
+            if cookie_browser:
+                command += ["--cookies-from-browser", cookie_browser]
+                self._append_log(f"YouTube: se intentarán usar las cookies locales de {cookie_browser}.\\n")
+            else:
+                self._append_log("YouTube: no se detectó un navegador compatible para cookies; se intentará sin sesión.\\n")
+            # YouTube may require a JS challenge runtime and EJS challenge scripts.
             command += [
-                "--cookies-from-browser", "firefox",
                 "--extractor-args", "youtube:player_client=default,web_embedded",
                 "--remote-components", "ejs:github",
             ]
@@ -653,22 +668,24 @@ class MintDownloader:
         self.busy = False
         self.download_button.configure(state="normal", text="⬇  DESCARGAR")
         self.cancel_button.configure(state="disabled")
+        # Cancellation takes precedence even if the child exits with code 0
+        # during a termination race.
+        if self.cancel_requested:
+            self._save_history("Cancelada")
+            self.set_status("Descarga cancelada.")
+            self._append_log("\\nDescarga cancelada por el usuario.\\n")
+            return
         if code == 0:
             self.progress["value"] = 100
             self.set_status("¡Descarga completada!")
-            self._append_log("\n¡Descarga completada!\n")
+            self._append_log("\\n¡Descarga completada!\\n")
             self._save_history("Completada")
         else:
-            result = "Cancelada" if self.cancel_requested else "Error"
-            self._save_history(result)
-            if self.cancel_requested:
-                self.set_status("Descarga cancelada.")
-                self._append_log("\\nDescarga cancelada por el usuario.\\n")
-                return
+            self._save_history("Error")
             self.set_status("yt-dlp terminó con error. Revisá el registro.")
-            self._append_log(f"\nyt-dlp terminó con código {code}. La descarga no se completó.\n")
+            self._append_log(f"\\nyt-dlp terminó con código {code}. La descarga no se completó.\\n")
 
-        if self.queue_active and not self.cancel_requested:
+        if self.queue_active:
             self.root.after(700, self._start_next_in_queue)
 
     def _finish_error(self, error):
@@ -677,13 +694,18 @@ class MintDownloader:
         self.busy = False
         self.download_button.configure(state="normal", text="⬇  DESCARGAR")
         self.cancel_button.configure(state="disabled")
+        if self.cancel_requested:
+            self._save_history("Cancelada")
+            self.set_status("Descarga cancelada.")
+            self._append_log("\\nDescarga cancelada.\\n")
+            return
         self._save_history("Error")
         self.set_status("No se pudo abrir yt-dlp.")
-        self._append_log(f"\nError: {error}\n")
-        if self.queue_active and not self.cancel_requested:
+        self._append_log(f"\\nError: {error}\\n")
+        if self.queue_active:
             self.root.after(700, self._start_next_in_queue)
         else:
-            messagebox.showerror(APP_NAME, f"No se pudo iniciar yt-dlp.\n\nDetalle: {error}")
+            messagebox.showerror(APP_NAME, f"No se pudo iniciar yt-dlp.\\n\\nDetalle: {error}")
 
 
 def main():
